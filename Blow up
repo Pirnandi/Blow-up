@@ -1,0 +1,63 @@
+-- =====================================
+-- BLOW UP & FALL SCRIPT (SERVER)
+-- =====================================
+local Players = game:GetService("Players")
+local Debris = game:GetService("Debris")
+
+-- ==========================
+-- SETTINGS
+-- ==========================
+local EXPLOSION_POWER = 80
+local EXPLOSION_RADIUS = 15
+local DESTROY_DELAY = 5 -- detik sebelum part dihapus
+-- ==========================
+
+local function BlowUpCharacter(character)
+	if not character then return end
+
+	local humanoid = character:FindFirstChild("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+
+	if humanoid then
+		humanoid:BreakJoints()
+	end
+
+	if root then
+		-- Buat ledakan
+		local explosion = Instance.new("Explosion")
+		explosion.Position = root.Position
+		explosion.BlastRadius = EXPLOSION_RADIUS
+		explosion.BlastPressure = EXPLOSION_POWER * 1000
+		explosion.DestroyJointRadiusPercent = 0
+		explosion.Parent = workspace
+	end
+
+	-- Lepaskan semua part agar jatuh
+	for _, part in ipairs(character:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.Anchored = false
+			part.CanCollide = true
+			part.AssemblyLinearVelocity = Vector3.new(
+				math.random(-50,50),
+				math.random(30,60),
+				math.random(-50,50)
+			)
+			Debris:AddItem(part, DESTROY_DELAY)
+		end
+	end
+end
+
+-- ==========================
+-- CONTOH PEMAKAIAN
+-- Tekan reset / mati
+-- ==========================
+Players.PlayerAdded:Connect(function(player)
+	player.CharacterAdded:Connect(function(character)
+		local humanoid = character:WaitForChild("Humanoid")
+
+		humanoid.Died:Connect(function()
+			task.wait(0.1)
+			BlowUpCharacter(character)
+		end)
+	end)
+end)
